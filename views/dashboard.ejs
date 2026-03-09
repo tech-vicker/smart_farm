@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Smart Farm</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <div class="main-layout">
+        <%- include('partials/sidebar') %>
+        <div class="content">
+            <div class="welcome-section">
+                <h2>Welcome back, <%= user.userName %>! 👋</h2>
+                <p>Here's what's happening on your farm today.</p>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-card orange">
+                    <h3>🐄 Active Livestock</h3>
+                    <p class="big-num"><%= stats.livestock %></p>
+                    <a href="/livestock" style="color: #FF9800; font-size: 14px;">View All →</a>
+                </div>
+                <div class="stat-card green">
+                    <h3>🌾 Total Crops</h3>
+                    <p class="big-num"><%= stats.crops %></p>
+                    <a href="/crops" style="color: #4CAF50; font-size: 14px;">View All →</a>
+                </div>
+                <div class="stat-card blue">
+                    <h3>💵 Total Income</h3>
+                    <p class="big-num">KSh <%= stats.income.toLocaleString() %></p>
+                    <a href="/finances" style="color: #2196F3; font-size: 14px;">View All →</a>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid #9C27B0;">
+                    <h3>📊 Net Profit</h3>
+                    <p class="big-num" style="color: <%= stats.profit >= 0 ? '#27ae60' : '#e74c3c' %>">KSh <%= stats.profit.toLocaleString() %></p>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; margin-bottom: 30px;">
+                <div class="card">
+                    <h3>⚡ Quick Actions</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <a href="/livestock" class="btn-add" style="justify-content: center;">➕ Add Animal</a>
+                        <a href="/crops" class="btn-add" style="justify-content: center; background: linear-gradient(135deg, #FF9800, #FFB74D);">🌱 Add Crop</a>
+                        <a href="/finances" class="btn-add" style="justify-content: center; background: linear-gradient(135deg, #2196F3, #64B5F6);">💵 Add Income</a>
+                        <a href="/finances" class="btn-add" style="justify-content: center; background: linear-gradient(135deg, #e74c3c, #c0392b);">💸 Add Expense</a>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>📤 Export Data</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                        <a href="/export/livestock" class="btn-add" style="justify-content: center; background: linear-gradient(135deg, #FF9800, #FFB74D); font-size: 13px;">🐄 Livestock</a>
+                        <a href="/export/crops" class="btn-add" style="justify-content: center; background: linear-gradient(135deg, #4CAF50, #81C784); font-size: 13px;">🌾 Crops</a>
+                        <a href="/export/finances" class="btn-add" style="justify-content: center; background: linear-gradient(135deg, #2196F3, #64B5F6); font-size: 13px;">💰 Finance</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>📋 Recent Activities</h3>
+                <% if (activities.length === 0) { %>
+                    <p class="no-data">No activities yet</p>
+                <% } else { %>
+                    <% activities.forEach(activity => { %>
+                        <div class="activity">
+                            <strong><%= activity.action %></strong>: <%= activity.details %>
+                            <br><small><%= activity.timestamp %></small>
+                        </div>
+                    <% }) %>
+                <% } %>
+            </div>
+            
+            <% if (user.userRole === 'admin') { %>
+            <div class="card">
+                <h3>👥 Users</h3>
+                <% if (users.length === 0) { %>
+                    <p class="no-data">No users found</p>
+                <% } else { %>
+                    <table class="data-table">
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                        </tr>
+                        <% users.slice(0, 5).forEach(u => { %>
+                            <tr>
+                                <td><%= u.name %></td>
+                                <td><%= u.email %></td>
+                                <td><span class="badge <%= u.role %>"><%= u.role %></span></td>
+                            </tr>
+                        <% }) %>
+                    </table>
+                    <a href="/users" style="display: inline-block; margin-top: 15px; color: #2E7D32;">View All Users →</a>
+                <% } %>
+            </div>
+            <% } %>
+        </div>
+    </div>
+    
+    <style>
+        .badge.admin { background: #e8f5e9; color: #2e7d32; }
+        .badge.manager { background: #e3f2fd; color: #1976d2; }
+        .badge.worker { background: #fff3e0; color: #f57c00; }
+    </style>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+farm.db
+.DS_Store
+*.log
+npm-debug.log*
+.env
+

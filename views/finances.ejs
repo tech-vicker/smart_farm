@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Finances - Smart Farm</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <div class="main-layout">
+        <%- include('partials/sidebar') %>
+        <div class="content">
+            <div class="page-header">
+                <h2>💰 Financial Management</h2>
+                <button onclick="openModal('add')" class="btn-add">➕ Add Transaction</button>
+            </div>
+            
+            <div class="stats" style="margin-bottom: 25px;">
+                <div class="stat-card green">
+                    <h3>Total Income</h3>
+                    <p class="big-num green">KSh <%= totals.income.toLocaleString() %></p>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid #e74c3c;">
+                    <h3>Total Expenses</h3>
+                    <p class="big-num red">KSh <%= totals.expense.toLocaleString() %></p>
+                </div>
+                <div class="stat-card blue">
+                    <h3>Net Balance</h3>
+                    <p class="big-num" style="color: <%= totals.balance >= 0 ? '#27ae60' : '#e74c3c' %>">KSh <%= totals.balance.toLocaleString() %></p>
+                </div>
+            </div>
+            
+            <div class="search-container" style="margin-bottom: 20px;">
+                <input type="text" id="searchInput" placeholder="Search transactions..." onkeyup="searchFinances()">
+            </div>
+            
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                        <th>Payment Method</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <% if (transactions.length === 0) { %>
+                        <tr><td colspan="7" class="no-data">No transactions yet</td></tr>
+                    <% } else { %>
+                        <% transactions.forEach(trans => { %>
+                            <tr>
+                                <td><%= trans.date %></td>
+                                <td><span class="badge <%= trans.type %>"><%= trans.type %></span></td>
+                                <td><%= trans.category || 'N/A' %></td>
+                                <td class="<%= trans.type === 'income' ? 'green' : 'red' %>">
+                                    <%= trans.type === 'income' ? '+' : '-' %> KSh <%= Number(trans.amount).toLocaleString() %>
+                                </td>
+                                <td><%= trans.payment_method || 'N/A' %></td>
+                                <td><%= trans.description || 'N/A' %></td>
+                                <td>
+                                    <button onclick='editTransaction(<%- JSON.stringify(trans) %>)' style="background: #2196F3; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; margin-right: 5px;">Edit</button>
+                                    <button onclick="deleteTransaction(<%= trans.id %>)" style="background: #e74c3c; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer;">Delete</button>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle">Add Transaction</h3>
+            <form id="transactionForm">
+                <input type="hidden" name="id" id="transId">
+                <input type="date" name="date" id="transDate" required>
+                <select name="type" id="transType" required>
+                    <option value="">Select Type</option>
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                </select>
+                <input type="text" name="category" id="transCategory" placeholder="Category">
+                <input type="number" step="0.01" name="amount" id="transAmount" placeholder="Amount" required>
+                <select name="payment_method" id="transPayment">
+                    <option value="">Payment Method</option>
+                    <option>Cash</option>
+                    <option>Bank Transfer</option>
+                    <option>M-Pesa</option>
+                    <option>Cheque</option>
+                </select>
+                <textarea name="description" id="transDesc" placeholder="Description"></textarea>
+                <button type="submit" class="btn-primary" id="submitBtn">Add Transaction</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="/js/finances.js"></script>
+    <script>
+        function openModal(mode, trans = null) {
+            document.getElementById('modal').style.display = 'block';
+            if (mode === 'edit' && trans) {
+                document.getElementById('modalTitle').textContent = 'Edit Transaction';
+                document.getElementById('submitBtn').textContent = 'Update Transaction';
+                document.getElementById('transId').value = trans.id;
+                document.getElementById('transDate').value = trans.date;
+                document.getElementById('transType').value = trans.type;
+                document.getElementById('transCategory').value = trans.category || '';
+                document.getElementById('transAmount').value = trans.amount;
+                document.getElementById('transPayment').value = trans.payment_method || '';
+                document.getElementById('transDesc').value = trans.description || '';
+            } else {
+                document.getElementById('modalTitle').textContent = 'Add Transaction';
+                document.getElementById('submitBtn').textContent = 'Add Transaction';
+                document.getElementById('transactionForm').reset();
+                document.getElementById('transId').value = '';
+                document.getElementById('transDate').value = new Date().toISOString().split('T')[0];
+            }
+        }
+        
+        function editTransaction(trans) {
+            openModal('edit', trans);
+        }
+        
+        function deleteTransaction(id) {
+            if (confirm('Are you sure you want to delete this transaction?')) {
+                fetch('/finances/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                }).then(r => r.json()).then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+            }
+        }
+        
+        let searchTimeout;
+        function searchFinances() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const query = document.getElementById('searchInput').value;
+                fetch('/finances/search?q=' + encodeURIComponent(query))
+                    .then(r => r.json())
+                    .then(data => {
+                        const tbody = document.getElementById('tableBody');
+                        if (data.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="7" class="no-data">No transactions found</td></tr>';
+                        } else {
+                            tbody.innerHTML = data.map(trans => `
+                                <tr>
+                                    <td>${trans.date}</td>
+                                    <td><span class="badge ${trans.type}">${trans.type}</span></td>
+                                    <td>${trans.category || 'N/A'}</td>
+                                    <td class="${trans.type === 'income' ? 'green' : 'red'}">
+                                        ${trans.type === 'income' ? '+' : '-'} KSh ${Number(trans.amount).toLocaleString()}
+                                    </td>
+                                    <td>${trans.payment_method || 'N/A'}</td>
+                                    <td>${trans.description || 'N/A'}</td>
+                                    <td>
+                                        <button onclick='editTransaction(${JSON.stringify(trans)})' style="background: #2196F3; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; margin-right: 5px;">Edit</button>
+                                        <button onclick="deleteTransaction(${trans.id})" style="background: #e74c3c; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer;">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('');
+                        }
+                    });
+            }, 300);
+        }
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

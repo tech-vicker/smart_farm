@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Users - Smart Farm</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <div class="main-layout">
+        <%- include('partials/sidebar') %>
+        <div class="content">
+            <div class="page-header">
+                <h2>👥 User Management</h2>
+                <a href="/register" class="btn-add">➕ Add User</a>
+            </div>
+            
+            <table class="data-table">
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+                <% if (users.length === 0) { %>
+                    <tr><td colspan="7">No users found</td></tr>
+                <% } else { %>
+                    <% users.forEach(u => { %>
+                        <tr>
+                            <td><%= u.id %></td>
+                            <td><%= u.name %></td>
+                            <td><%= u.username %></td>
+                            <td><%= u.email %></td>
+                            <td>
+                                <select onchange="updateRole(<%= u.id %>, this.value)" <%- u.id == user.userId ? 'disabled' : '' %>>
+                                    <option value="admin" <%- u.role == 'admin' ? 'selected' : '' %>>Admin</option>
+                                    <option value="manager" <%- u.role == 'manager' ? 'selected' : '' %>>Manager</option>
+                                    <option value="worker" <%- u.role == 'worker' ? 'selected' : '' %>>Worker</option>
+                                </select>
+                            </td>
+                            <td><%= u.created_at %></td>
+                            <td>
+                                <% if (u.id != user.userId) { %>
+                                    <button onclick="deleteUser(<%= u.id %>)" style="background: #e74c3c; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer;">Delete</button>
+                                <% } else { %>
+                                    <span style="color: #999;">Current</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } %>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        function updateRole(userId, role) {
+            if (confirm('Update user role to ' + role + '?')) {
+                fetch('/users/update-role', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, role })
+                }).then(r => r.json()).then(data => {
+                    if (data.success) {
+                        alert('Role updated!');
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+            }
+        }
+        
+        function deleteUser(userId) {
+            if (confirm('Are you sure you want to delete this user?')) {
+                fetch('/users/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId })
+                }).then(r => r.json()).then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

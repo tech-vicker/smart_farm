@@ -1,0 +1,28 @@
+<div class="top-header">
+    <h1>
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        🌾 Smart Farm System
+    </h1>
+    <div class="user-info">
+        <span>👤 <%= user.userName %></span>
+        <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+</div>
+
+<script>
+function toggleSidebar() {
+    document.querySelector('.sidebar').classList.toggle('active');
+}
+
+function openModal(mode, data) {
+    document.getElementById('modal').style.display = 'block';
+    if (mode === 'edit' && data) {
+        // Handle edit mode - populated by individual pages
+    }
+}
+
+function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+}
+</script>
+

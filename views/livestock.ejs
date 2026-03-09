@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Livestock - Smart Farm</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <div class="main-layout">
+        <%- include('partials/sidebar') %>
+        <div class="content">
+            <div class="page-header">
+                <h2>🐄 Livestock Management</h2>
+                <button onclick="openModal('add')" class="btn-add">➕ Add Animal</button>
+            </div>
+            
+            <div class="search-container" style="margin-bottom: 20px;">
+                <input type="text" id="searchInput" placeholder="Search animals..." onkeyup="searchLivestock()">
+            </div>
+            
+            <table class="data-table" id="livestockTable">
+                <thead>
+                    <tr>
+                        <th>Tag</th>
+                        <th>Species</th>
+                        <th>Breed</th>
+                        <th>Birth Date</th>
+                        <th>Weight</th>
+                        <th>Health</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <% if (animals.length === 0) { %>
+                        <tr><td colspan="8" class="no-data">No animals yet</td></tr>
+                    <% } else { %>
+                        <% animals.forEach(animal => { %>
+                            <tr>
+                                <td><strong><%= animal.tag %></strong></td>
+                                <td><%= animal.species %></td>
+                                <td><%= animal.breed || 'N/A' %></td>
+                                <td><%= animal.birthdate || 'N/A' %></td>
+                                <td><%= animal.weight || 'N/A' %></td>
+                                <td><%= animal.health_status || 'N/A' %></td>
+                                <td>
+                                    <span class="badge <%= animal.status %>"><%= animal.status %></span>
+                                </td>
+                                <td>
+                                    <button onclick='editAnimal(<%- JSON.stringify(animal) %>)' style="background: #2196F3; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; margin-right: 5px;">Edit</button>
+                                    <button onclick="deleteAnimal(<%= animal.id %>, '<%= animal.tag %>')" style="background: #e74c3c; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer;">Delete</button>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Add Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle">Add New Animal</h3>
+            <form id="animalForm">
+                <input type="hidden" name="id" id="animalId">
+                <input type="text" name="tag" id="animalTag" placeholder="Tag Number" required>
+                <select name="species" id="animalSpecies" required>
+                    <option value="">Select Species</option>
+                    <option>Cattle</option>
+                    <option>Goat</option>
+                    <option>Sheep</option>
+                    <option>Chicken</option>
+                    <option>Pig</option>
+                    <option>Horse</option>
+                </select>
+                <input type="text" name="breed" id="animalBreed" placeholder="Breed">
+                <input type="date" name="birthdate" id="animalBirthdate">
+                <input type="text" name="weight" id="animalWeight" placeholder="Weight (kg)">
+                <select name="health_status" id="animalHealth">
+                    <option value="">Health Status</option>
+                    <option>Healthy</option>
+                    <option>Sick</option>
+                    <option>Under Treatment</option>
+                </select>
+                <select name="status" id="animalStatus">
+                    <option value="active">Active</option>
+                    <option value="sold">Sold</option>
+                    <option value="deceased">Deceased</option>
+                </select>
+                <textarea name="notes" id="animalNotes" placeholder="Notes"></textarea>
+                <button type="submit" class="btn-primary" id="submitBtn">Add Animal</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="/js/livestock.js"></script>
+    <script>
+        function openModal(mode, animal = null) {
+            document.getElementById('modal').style.display = 'block';
+            if (mode === 'edit' && animal) {
+                document.getElementById('modalTitle').textContent = 'Edit Animal';
+                document.getElementById('submitBtn').textContent = 'Update Animal';
+                document.getElementById('animalId').value = animal.id;
+                document.getElementById('animalTag').value = animal.tag;
+                document.getElementById('animalSpecies').value = animal.species;
+                document.getElementById('animalBreed').value = animal.breed || '';
+                document.getElementById('animalBirthdate').value = animal.birthdate || '';
+                document.getElementById('animalWeight').value = animal.weight || '';
+                document.getElementById('animalHealth').value = animal.health_status || '';
+                document.getElementById('animalStatus').value = animal.status || 'active';
+                document.getElementById('animalNotes').value = animal.notes || '';
+            } else {
+                document.getElementById('modalTitle').textContent = 'Add New Animal';
+                document.getElementById('submitBtn').textContent = 'Add Animal';
+                document.getElementById('animalForm').reset();
+                document.getElementById('animalId').value = '';
+            }
+        }
+        
+        function editAnimal(animal) {
+            openModal('edit', animal);
+        }
+        
+        function deleteAnimal(id, tag) {
+            if (confirm('Are you sure you want to delete ' + tag + '?')) {
+                fetch('/livestock/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                }).then(r => r.json()).then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+            }
+        }
+        
+        let searchTimeout;
+        function searchLivestock() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const query = document.getElementById('searchInput').value;
+                fetch('/livestock/search?q=' + encodeURIComponent(query))
+                    .then(r => r.json())
+                    .then(data => {
+                        const tbody = document.getElementById('tableBody');
+                        if (data.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="8" class="no-data">No animals found</td></tr>';
+                        } else {
+                            tbody.innerHTML = data.map(animal => `
+                                <tr>
+                                    <td><strong>${animal.tag}</strong></td>
+                                    <td>${animal.species}</td>
+                                    <td>${animal.breed || 'N/A'}</td>
+                                    <td>${animal.birthdate || 'N/A'}</td>
+                                    <td>${animal.weight || 'N/A'}</td>
+                                    <td>${animal.health_status || 'N/A'}</td>
+                                    <td><span class="badge ${animal.status}">${animal.status}</span></td>
+                                    <td>
+                                        <button onclick='editAnimal(${JSON.stringify(animal)})' style="background: #2196F3; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; margin-right: 5px;">Edit</button>
+                                        <button onclick="deleteAnimal(${animal.id}, '${animal.tag}')" style="background: #e74c3c; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer;">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('');
+                        }
+                    });
+            }, 300);
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+    <style>
+        .badge.active { background: #e8f5e9; color: #2e7d32; }
+        .badge.sold { background: #e3f2fd; color: #1976d2; }
+        .badge.deceased { background: #ffebee; color: #c62828; }
+    </style>
+</body>
+</html>

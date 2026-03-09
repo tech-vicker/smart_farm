@@ -1,0 +1,21 @@
+<div class="sidebar">
+    <a href="/dashboard" class="nav-link">🏠 Dashboard</a>
+    <a href="/livestock" class="nav-link">🐄 Livestock</a>
+    <a href="/crops" class="nav-link">🌾 Crops</a>
+    <a href="/finances" class="nav-link">💰 Finances</a>
+    <a href="/profile" class="nav-link">👤 Profile</a>
+    <% if (user.userRole === 'admin') { %>
+    <a href="/users" class="nav-link">👥 Users</a>
+    <% } %>
+</div>
+
+<script>
+function openModal(mode, data) {
+    document.getElementById('modal').style.display = 'block';
+}
+
+function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+}
+</script>
+

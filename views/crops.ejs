@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crops - Smart Farm</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <div class="main-layout">
+        <%- include('partials/sidebar') %>
+        <div class="content">
+            <div class="page-header">
+                <h2>🌾 Crop Management</h2>
+                <button onclick="openModal('add')" class="btn-add">🌱 Add Crop</button>
+            </div>
+            
+            <div class="search-container" style="margin-bottom: 20px;">
+                <input type="text" id="searchInput" placeholder="Search crops..." onkeyup="searchCrops()">
+            </div>
+            
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Crop Type</th>
+                        <th>Planted</th>
+                        <th>Harvest</th>
+                        <th>Area (acres)</th>
+                        <th>Expected Yield</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <% if (crops.length === 0) { %>
+                        <tr><td colspan="8" class="no-data">No crops yet</td></tr>
+                    <% } else { %>
+                        <% crops.forEach(crop => { %>
+                            <tr>
+                                <td><strong><%= crop.field %></strong></td>
+                                <td><%= crop.croptype %></td>
+                                <td><%= crop.planted || 'N/A' %></td>
+                                <td><%= crop.harvest || 'N/A' %></td>
+                                <td><%= crop.area || 'N/A' %></td>
+                                <td><%= crop.expected_yield || 'N/A' %></td>
+                                <td>
+                                    <span class="badge <%= crop.status %>"><%= crop.status %></span>
+                                </td>
+                                <td>
+                                    <button onclick='editCrop(<%- JSON.stringify(crop) %>)' style="background: #2196F3; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; margin-right: 5px;">Edit</button>
+                                    <button onclick="deleteCrop(<%= crop.id %>, '<%= crop.field %>')" style="background: #e74c3c; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer;">Delete</button>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle">Add New Crop</h3>
+            <form id="cropForm">
+                <input type="hidden" name="id" id="cropId">
+                <input type="text" name="field" id="cropField" placeholder="Field Name" required>
+                <select name="croptype" id="cropType" required>
+                    <option value="">Select Crop</option>
+                    <option>Maize</option>
+                    <option>Beans</option>
+                    <option>Wheat</option>
+                    <option>Potatoes</option>
+                    <option>Rice</option>
+                    <option>Vegetables</option>
+                    <option>Fruits</option>
+                </select>
+                <input type="date" name="planted" id="cropPlanted" required>
+                <input type="date" name="harvest" id="cropHarvest">
+                <input type="number" step="0.1" name="area" id="cropArea" placeholder="Area (acres)">
+                <input type="text" name="expected_yield" id="cropYield" placeholder="Expected Yield">
+                <select name="status" id="cropStatus">
+                    <option value="growing">Growing</option>
+                    <option value="ready">Ready for Harvest</option>
+                    <option value="harvested">Harvested</option>
+                    <option value="failed">Failed</option>
+                </select>
+                <textarea name="notes" id="cropNotes" placeholder="Notes"></textarea>
+                <button type="submit" class="btn-primary" id="submitBtn">Add Crop</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="/js/crops.js"></script>
+    <script>
+        function openModal(mode, crop = null) {
+            document.getElementById('modal').style.display = 'block';
+            if (mode === 'edit' && crop) {
+                document.getElementById('modalTitle').textContent = 'Edit Crop';
+                document.getElementById('submitBtn').textContent = 'Update Crop';
+                document.getElementById('cropId').value = crop.id;
+                document.getElementById('cropField').value = crop.field;
+                document.getElementById('cropType').value = crop.croptype;
+                document.getElementById('cropPlanted').value = crop.planted;
+                document.getElementById('cropHarvest').value = crop.harvest || '';
+                document.getElementById('cropArea').value = crop.area || '';
+                document.getElementById('cropYield').value = crop.expected_yield || '';
+                document.getElementById('cropStatus').value = crop.status || 'growing';
+                document.getElementById('cropNotes').value = crop.notes || '';
+            } else {
+                document.getElementById('modalTitle').textContent = 'Add New Crop';
+                document.getElementById('submitBtn').textContent = 'Add Crop';
+                document.getElementById('cropForm').reset();
+                document.getElementById('cropId').value = '';
+            }
+        }
+        
+        function editCrop(crop) {
+            openModal('edit', crop);
+        }
+        
+        function deleteCrop(id, field) {
+            if (confirm('Are you sure you want to delete the crop in ' + field + '?')) {
+                fetch('/crops/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                }).then(r => r.json()).then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+            }
+        }
+        
+        let searchTimeout;
+        function searchCrops() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const query = document.getElementById('searchInput').value;
+                fetch('/crops/search?q=' + encodeURIComponent(query))
+                    .then(r => r.json())
+                    .then(data => {
+                        const tbody = document.getElementById('tableBody');
+                        if (data.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="8" class="no-data">No crops found</td></tr>';
+                        } else {
+                            tbody.innerHTML = data.map(crop => `
+                                <tr>
+                                    <td><strong>${crop.field}</strong></td>
+                                    <td>${crop.croptype}</td>
+                                    <td>${crop.planted || 'N/A'}</td>
+                                    <td>${crop.harvest || 'N/A'}</td>
+                                    <td>${crop.area || 'N/A'}</td>
+                                    <td>${crop.expected_yield || 'N/A'}</td>
+                                    <td><span class="badge ${crop.status}">${crop.status}</span></td>
+                                    <td>
+                                        <button onclick='editCrop(${JSON.stringify(crop)})' style="background: #2196F3; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; margin-right: 5px;">Edit</button>
+                                        <button onclick="deleteCrop(${crop.id}, '${crop.field}')" style="background: #e74c3c; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer;">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('');
+                        }
+                    });
+            }, 300);
+        }
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+    <style>
+        .badge.growing { background: #e8f5e9; color: #2e7d32; }
+        .badge.ready { background: #fff3e0; color: #f57c00; }
+        .badge.harvested { background: #e3f2fd; color: #1976d2; }
+        .badge.failed { background: #ffebee; color: #c62828; }
+    </style>
+</body>
+</html>
