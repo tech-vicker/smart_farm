@@ -13,10 +13,15 @@ let db;
 // Initialize database
 async function initDB() {
   const SQL = await initSqlJs();
+  const fs = require('fs');
   
   try {
-    const savedDb = require('fs').readFileSync('farm.db');
-    db = new SQL.Database(savedDb);
+    if (fs.existsSync('farm.db')) {
+      const savedDb = fs.readFileSync('farm.db');
+      db = new SQL.Database(savedDb);
+    } else {
+      db = new SQL.Database();
+    }
   } catch (e) {
     db = new SQL.Database();
   }
