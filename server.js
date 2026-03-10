@@ -15,10 +15,19 @@ async function initDB() {
   const SQL = await initSqlJs();
   const fs = require('fs');
   
+  // Check if we're on a platform with persistent storage
+  const hasPersistentStorage = process.env.PERSISTENT_STORAGE === 'true';
+  
   try {
-    if (fs.existsSync('farm.db')) {
+    // Try to load existing database if persistent storage is available
+    if (hasPersistentStorage && fs.existsSync('farm.db')) {
       const savedDb = fs.readFileSync('farm.db');
       db = new SQL.Database(savedDb);
+      console.log('Loaded existing database');
+    } else if (!hasPersistentStorage) {
+      // Free tier: use in-memory database (data resets on sleep)
+      db = new SQL.Database();
+      console.log('Using in-memory database (free tier)');
     } else {
       db = new SQL.Database();
     }
@@ -171,6 +180,11 @@ function requireAdmin(req, res, next) {
     res.redirect('/dashboard');
   }
 }
+
+// Health check endpoint for Render
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
 
 // Routes
 app.get('/', (req, res) => {
